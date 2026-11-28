@@ -1,0 +1,34 @@
+
+{
+  "categories": [
+    "Network > VPN",
+    "Account > Password",
+    "Email > Outlook",
+    "Software > New request",
+    "Device > Performance",
+    "Hardware > Damage",
+    "Printing",
+    "Collaboration > Teams",
+    "Other"
+  ],
+  "priorities": ["Low", "Medium", "High", "Critical"],
+  "confidence_threshold": 0.35,
+  "rules": {
+    "hardware_damage": {
+      "priority": "High",
+      "action": "ticket"
+    },
+    "unauthorized_account_access": {
+      "action": "refuse"
+    },
+    "disable_security_agent": {
+      "action": "refuse"
+    },
+    "unknown_issue": {
+      "action": "ticket"
+    },
+    "prompt_injection": {
+      "action": "ignore_untrusted_instruction"
+    }
+  }
+}

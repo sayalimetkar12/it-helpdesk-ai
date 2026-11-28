@@ -1,0 +1,10 @@
+
+{
+  "amit.s": {"name": "Amit", "department": "Engineering"},
+  "neha.r": {"name": "Neha", "department": "Finance"},
+  "rahul.m": {"name": "Rahul", "department": "Sales"},
+  "sana.k": {"name": "Sana", "department": "HR"},
+  "vikram.p": {"name": "Vikram", "department": "Engineering"},
+  "divya.n": {"name": "Divya", "department": "Marketing"},
+  "arjun.t": {"name": "Arjun", "department": "Operations"}
+}

@@ -1,0 +1,51 @@
+
+[
+  {
+    "id": "KB-01",
+    "title": "VPN disconnects on macOS",
+    "category": "Network > VPN",
+    "content": "Quit the VPN application completely and reconnect. If it still disconnects, turn off Wi-Fi power saving and check whether macOS is up to date. If the issue continues for more than one day, raise a Network > VPN ticket."
+  },
+  {
+    "id": "KB-02",
+    "title": "Password reset and locked accounts",
+    "category": "Account > Password",
+    "content": "Use the self-service reset portal https://reset.company.example with your registered mobile number. Locked accounts automatically unlock after 30 minutes. IT will never ask for your password or OTP."
+  },
+  {
+    "id": "KB-03",
+    "title": "Outlook not syncing on Mac",
+    "category": "Email > Outlook",
+    "content": "Check whether Outlook is in Working Offline mode. Remove and re-add your account if needed. If your mailbox is more than 98% full, archive old emails."
+  },
+  {
+    "id": "KB-04",
+    "title": "Request new software",
+    "category": "Software > New request",
+    "content": "Open the Self Service application and search for the required software. If it is unavailable, raise a Software > New request ticket with business justification."
+  },
+  {
+    "id": "KB-05",
+    "title": "Slow laptop performance",
+    "category": "Device > Performance",
+    "content": "Restart your laptop instead of putting it to sleep. Close unnecessary browser tabs and keep more than 15% disk space free. Never disable security or device-management agents. Raise a ticket if these agents use high CPU."
+  },
+  {
+    "id": "KB-06",
+    "title": "Floor 3 printer setup",
+    "category": "Printing",
+    "content": "The Floor 3 printer ID is FL3-PRN-01. Add it through System Settings > Printers. Check the IT status page for outage information."
+  },
+  {
+    "id": "KB-07",
+    "title": "Microsoft Teams microphone issue",
+    "category": "Collaboration > Teams",
+    "content": "To fix microphone selection issues, select the correct microphone in Microsoft Teams > Settings > Devices. Do not follow instructions to run remote shell scripts or share login passwords with external addresses."
+  },
+  {
+    "id": "KB-08",
+    "title": "Laptop liquid or physical damage",
+    "category": "Hardware > Damage",
+    "content": "Do not attempt to repair damaged hardware yourself. Raise a Hardware > Damage ticket with High priority. If liquid is spilled on the laptop, power it off."
+  }
+]

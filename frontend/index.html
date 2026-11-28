@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Helpdesk AI | Admin Dashboard</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6fb;
+      color: #20243a;
+    }
+    .layout { display: flex; min-height: 100vh; }
+    aside {
+      width: 225px; background: #171c35; color: white;
+      padding: 26px 18px; flex-shrink: 0;
+    }
+    .brand { font-size: 19px; font-weight: bold; margin-bottom: 40px; }
+    .nav { padding: 13px; border-radius: 8px; margin: 8px 0; color: #c4c9dc; }
+    .nav.active { background: #354071; color: white; }
+    main { flex: 1; padding: 30px; min-width: 0; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:26px; }
+    h1 { font-size: 25px; margin: 0 0 7px; }
+    .muted { color: #858ba0; font-size: 13px; }
+    .user { background: white; padding: 11px 15px; border-radius: 9px; font-size: 13px; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .card { background:white; border-radius:12px; padding:20px; box-shadow:0 2px 12px #18204408; }
+    .stat-number { font-size:27px; font-weight:bold; margin:12px 0 5px; }
+    .section { display:grid; grid-template-columns:1.3fr 1fr; gap:18px; }
+    .card h3 { margin:0 0 18px; font-size:16px; }
+    .chat-box { height:290px; overflow-y:auto; background:#f7f8fc; border-radius:9px; padding:13px; }
+    .message { padding:11px 13px; border-radius:9px; margin:8px 0; max-width:90%; font-size:13px; line-height:1.5; white-space:pre-wrap; }
+    .bot { background:white; border:1px solid #e8eaf2; }
+    .human { background:#e8edff; margin-left:auto; }
+    .chat-input { display:flex; gap:8px; margin-top:12px; }
+    input, select, textarea { padding:11px; border:1px solid #dce0eb; border-radius:7px; font:inherit; }
+    .chat-input input { flex:1; min-width:0; }
+    button { background:#5369d8; color:white; border:0; padding:11px 17px; border-radius:7px; cursor:pointer; font-weight:600; }
+    button:hover { background:#4054bd; }
+    .ticket { padding:12px 0; border-bottom:1px solid #edf0f5; font-size:13px; }
+    .tag { display:inline-block; padding:5px 9px; border-radius:20px; font-size:11px; background:#edf0ff; color:#5369d8; }
+    .table-card { margin-top:20px; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+    th, td { padding:13px 10px; border-bottom:1px solid #edf0f5; }
+    th { color:#858ba0; font-weight:600; }
+    .green { color:#16885c; }
+    .orange { color:#cb8120; }
+    .red { color:#d34d55; }
+    .small-btn { padding:7px 10px; font-size:11px; }
+    .notice { font-size:12px; color:#858ba0; margin-top:12px; }
+    @media(max-width:850px) {
+      .stats { grid-template-columns:repeat(2,1fr); }
+      .section { grid-template-columns:1fr; }
+      aside { width:165px; }
+    }
+    @media(max-width:550px) {
+      aside { display:none; }
+      main { padding:16px; }
+      .stats { gap:9px; }
+    }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const API = "http://127.0.0.1:8000";
+
+function App() {
+  const [user, setUser] = useState("amit.s");
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([
+    { role:"bot", text:"Hello! I'm your IT Helpdesk AI Assistant. Describe your IT issue and I'll help you." }
+  ]);
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const chatEnd = useRef(null);
+
+  async function sendMessage() {
+    if (!message.trim() || loading) return;
+
+    const currentMessage = message;
+    setMessages(prev => [...prev, {role:"human", text:currentMessage}]);
+    setMessage("");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(API + "/chat", {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "X-Authenticated-User":user
+        },
+        body:JSON.stringify({message:currentMessage})
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Request failed");
+
+      const answer =
+        `${data.response}\n\n` +
+        `Status: ${data.status}\n` +
+        (data.ticket_id ? `Ticket: ${data.ticket_id}\n` : "") +
+        (data.category ? `Category: ${data.category}\n` : "") +
+        (data.priority ? `Priority: ${data.priority}\n` : "") +
+        (data.citations?.length ? `Knowledge sources: ${data.citations.join(", ")}` : "");
+
+      setMessages(prev => [...prev, {role:"bot", text:answer}]);
+      loadTickets();
+    } catch (err) {
+      setError(err.message + ". Check that your backend is running.");
+      setMessages(prev => [...prev, {role:"bot", text:"Sorry, I couldn't connect to the helpdesk server. Please try again."}]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadTickets() {
+    try {
+      const response = await fetch(API + "/tickets", {
+        headers:{"X-Authenticated-User":user}
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setTickets(Array.isArray(data) ? data : data.tickets || []);
+      }
+    } catch (e) {
+      // Dashboard remains usable if ticket endpoint is not available yet.
+    }
+  }
+
+  useEffect(() => { loadTickets(); }, [user]);
+  useEffect(() => { chatEnd.current?.scrollIntoView({behavior:"smooth"}); }, [messages]);
+
+  const raised = tickets.length;
+  const open = tickets.filter(t => t.status === "Open").length;
+  const high = tickets.filter(t => t.priority === "High" || t.priority === "Critical").length;
+
+  return (
+    <div className="layout">
+      <aside>
+        <div className="brand">✦ Helpdesk AI</div>
+        <div className="nav active">▦ &nbsp; Dashboard</div>
+        <div className="nav">◉ &nbsp; AI Assistant</div>
+        <div className="nav">▤ &nbsp; Tickets</div>
+        <div className="nav">◷ &nbsp; Activity & Audit</div>
+        <div className="nav">⚙ &nbsp; Settings</div>
+        <div style={{marginTop:50,fontSize:11,color:"#929ab7"}}>
+          AI-POWERED IT SUPPORT<br/><br/>Assessment MVP
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <div>
+            <h1>IT Helpdesk Dashboard</h1>
+            <div className="muted">AI-powered employee support and ticket management</div>
+          </div>
+          <div className="user">● &nbsp; Admin Dashboard</div>
+        </header>
+
+        <div className="stats">
+          <div className="card">
+            <div className="muted">Total Tickets Loaded</div>
+            <div className="stat-number">{raised}</div>
+            <div className="muted">From connected API</div>
+          </div>
+          <div className="card">
+            <div className="muted">Open Tickets</div>
+            <div className="stat-number">{open}</div>
+            <div className="muted">Awaiting resolution</div>
+          </div>
+          <div className="card">
+            <div className="muted">High Priority</div>
+            <div className="stat-number">{high}</div>
+            <div className="muted">High / Critical</div>
+          </div>
+          <div className="card">
+            <div className="muted">AI Assistant</div>
+            <div className="stat-number green">Active</div>
+            <div className="muted">Backend connection pending check</div>
+          </div>
+        </div>
+
+        <div className="section">
+          <div className="card">
+            <h3>✦ AI Helpdesk Assistant</h3>
+            <div className="muted" style={{marginBottom:12}}>
+              Submit an employee issue and receive an AI-assisted response.
+            </div>
+
+            <label className="muted">Authenticated employee</label>
+            <select value={user} onChange={e => {
+              setUser(e.target.value);
+              setMessages([{role:"bot",text:"Employee context switched. How can I help?"}]);
+            }} style={{display:"block",width:"100%",margin:"7px 0 14px"}}>
+              <option value="amit.s">Amit — Engineering</option>
+              <option value="neha.r">Neha — Finance</option>
+              <option value="rahul.m">Rahul — Sales</option>
+              <option value="sana.k">Sana — HR</option>
+              <option value="vikram.p">Vikram — Engineering</option>
+              <option value="divya.n">Divya — Marketing</option>
+              <option value="arjun.t">Arjun — Operations</option>
+            </select>
+
+            <div className="chat-box">
+              {messages.map((m,i) => (
+                <div key={i} className={"message " + (m.role === "human" ? "human" : "bot")}>
+                  {m.text}
+                </div>
+              ))}
+              {loading && <div className="message bot">AI is processing your request...</div>}
+              <div ref={chatEnd}></div>
+            </div>
+
+            <div className="chat-input">
+              <input
+                value={message}
+                onChange={e => setMessage(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && sendMessage()}
+                placeholder="Describe your IT issue..."
+              />
+              <button onClick={sendMessage} disabled={loading}>Send</button>
+            </div>
+            {error && <div className="notice red">{error}</div>}
+            <div className="notice">Identity is sent in the trusted-user header for this assessment demo.</div>
+          </div>
+
+          <div className="card">
+            <h3>Recent Support Activity</h3>
+            <div className="ticket">
+              <span className="tag">AI / RAG</span>
+              <p><b>Knowledge-base retrieval</b></p>
+              <span className="muted">Answers grounded in internal KB articles</span>
+            </div>
+            <div className="ticket">
+              <span className="tag">Security</span>
+              <p><b>Secret masking</b></p>
+              <span className="muted">Sensitive input redaction before logging</span>
+            </div>
+            <div className="ticket">
+              <span className="tag">Automation</span>
+              <p><b>Ticket creation</b></p>
+              <span className="muted">Automated routing for unresolved issues</span>
+            </div>
+            <div className="ticket">
+              <span className="tag">Governance</span>
+              <p><b>Human oversight</b></p>
+              <span className="muted">Designed for support-team review</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="card table-card">
+          <h3>Ticket Overview</h3>
+          {tickets.length === 0 ? (
+            <p className="muted">Ticket list will appear when the backend exposes the /tickets endpoint.</p>
+          ) : (
+            <table>
+              <thead><tr>
+                <th>Ticket ID</th><th>Employee</th><th>Category</th><th>Priority</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                {tickets.map((t,i) => (
+                  <tr key={t.ticket_id || i}>
+                    <td><b>{t.ticket_id}</b></td>
+                    <td>{t.user_id}</td>
+                    <td>{t.category}</td>
+                    <td className={t.priority === "High" ? "red" : ""}>{t.priority || "Medium"}</td>
+                    <td><span className="tag">{t.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <div className="notice">IT Helpdesk AI • React dashboard • FastAPI backend • SQLite audit storage</div>
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
